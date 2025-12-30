@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Subject Management System</title>
+
+    <style>
+        body {
+            font-family: "Segoe UI", sans-serif;
+            background: #f1f2f6;
+            margin: 0;
+            padding: 0;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 40px auto;
+            background: #ffffff;
+            padding: 25px 30px;
+            border-radius: 8px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            text-align: center;
+            color: #2f3640;
+            margin-bottom: 25px;
+        }
+
+        .form-box {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 25px;
+        }
+
+        .form-box input {
+            flex: 1;
+            padding: 10px;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+            font-size: 14px;
+        }
+
+        .form-box button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            background: #44bd32;
+            color: white;
+            font-size: 14px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .form-box button:hover {
+            background: #4cd137;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        table thead {
+            background: #40739e;
+            color: white;
+        }
+
+        table th, table td {
+            padding: 12px;
+            text-align: center;
+        }
+
+        table tbody tr {
+            border-bottom: 1px solid #ddd;
+        }
+
+        table tbody tr:hover {
+            background: #f5f6fa;
+        }
+
+        .btn {
+            padding: 6px 12px;
+            border: none;
+            border-radius: 4px;
+            font-size: 13px;
+            cursor: pointer;
+            color: white;
+            margin: 0 2px;
+        }
+
+        .btn-edit {
+            background: #00a8ff;
+        }
+
+        .btn-edit:hover {
+            background: #0097e6;
+        }
+
+        .btn-delete {
+            background: #e84118;
+        }
+
+        .btn-delete:hover {
+            background: #ff5e57;
+        }
+
+        @media (max-width: 600px) {
+            .form-box {
+                flex-direction: column;
+            }
+
+            .form-box button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Subject Management System</h1>
+
+    <!-- Form -->
+    <div class="form-box">
+        <input type="text" id="subjectCode" placeholder="Subject Code">
+        <input type="text" id="subjectName" placeholder="Subject Name">
+        <button onclick="saveSubject()">Save Subject</button>
+    </div>
+
+    <!-- Table -->
+    <table>
+        <thead>
+        <tr>
+            <th>ID</th>
+            <th>Subject Code</th>
+            <th>Subject Name</th>
+            <th>Actions</th>
+        </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+    </table>
+</div>
+
+<script>
+    const apiUrl = "/subjects";
+    let editId = null;
+
+    function loadSubjects() {
+        fetch(apiUrl)
+            .then(res => res.json())
+            .then(data => {
+                const table = document.getElementById("tableBody");
+                table.innerHTML = "";
+
+                data.forEach(s => {
+                    table.innerHTML += `
+                        <tr>
+                            <td>${s.id}</td>
+                            <td>${s.subjectCode}</td>
+                            <td>${s.subjectName}</td>
+                            <td>
+                                <button class="btn btn-edit"
+                                    onclick="editSubject(${s.id}, '${s.subjectCode}', '${s.subjectName}')">
+                                    Edit
+                                </button>
+                                <button class="btn btn-delete"
+                                    onclick="deleteSubject(${s.id})">
+                                    Delete
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                });
+            });
+    }
+
+    function saveSubject() {
+        const subjectCode = document.getElementById("subjectCode").value.trim();
+        const subjectName = document.getElementById("subjectName").value.trim();
+
+        if (!subjectCode || !subjectName) {
+            alert("Please fill all fields");
+            return;
+        }
+
+        const method = editId ? "PUT" : "POST";
+        const url = editId ? `${apiUrl}/${editId}` : apiUrl;
+
+        fetch(url, {
+            method: method,
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ subjectCode, subjectName })
+        }).then(() => {
+            editId = null;
+            document.getElementById("subjectCode").value = "";
+            document.getElementById("subjectName").value = "";
+            loadSubjects();
+        });
+    }
+
+    function editSubject(id, code, name) {
+        editId = id;
+        document.getElementById("subjectCode").value = code;
+        document.getElementById("subjectName").value = name;
+    }
+
+    function deleteSubject(id) {
+        if (!confirm("Are you sure you want to delete this subject?")) return;
+
+        fetch(`${apiUrl}/${id}`, { method: "DELETE" })
+            .then(() => loadSubjects());
+    }
+
+    loadSubjects();
+</script>
+
+</body>
+</html>
